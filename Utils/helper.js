@@ -11,7 +11,7 @@ function parseHeight(heightStr) {
 function parseIncome(incomeStr) {
   if (!incomeStr) return null;
 
-  const clean = incomeStr.replace(/AU\$|,/g, '').trim();
+  const clean = incomeStr.replace(/AU\$|A\$|\$|,/g, '').trim();
 
   if (clean.includes('-')) {
     const [min, max] = clean.split('-').map(x => parseInt(x.trim()));

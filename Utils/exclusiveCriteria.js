@@ -52,7 +52,7 @@ export const EXCLUSIVE_CRITERIA_LIST = [
 export function isIncomeEligible(incomeVal) {
     if (incomeVal === null || incomeVal === undefined) return false;
 
-    const normalized = String(incomeVal).toLowerCase().replace(/au\$|\$|,/g, "").trim();
+    const normalized = String(incomeVal).toLowerCase().replace(/au\$|a\$|\$|,/g, "").trim();
 
     // Support "100k", "150k+", etc.
     if (/(1\d{2}|[2-9]\d{2}|\d{4,})k/i.test(normalized)) return true;

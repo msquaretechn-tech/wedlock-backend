@@ -354,13 +354,18 @@ export const IncomeDropdown = catchAsyncError(async (req, res, next) => {
             return next(new errorhandler("Dropdown data not found!", 404));
         }
 
-        const data = dropdownData.map((dropdown) => {
-            return {
-                dropdown: dropdown.dropdownId,
-                id: dropdown.id,
-                value: dropdown.dropdownValue,
-            };
-        });
+        // Show currency as "A$" (older rows may still say "AU$") and keep
+        // "More than ..." as the last option in the list.
+        const isMoreThan = (v) => /^more than/i.test(String(v).trim());
+        const data = dropdownData
+            .map((dropdown) => {
+                return {
+                    dropdown: dropdown.dropdownId,
+                    id: dropdown.id,
+                    value: String(dropdown.dropdownValue).replace(/AU\$/g, "A$"),
+                };
+            })
+            .sort((a, b) => Number(isMoreThan(a.value)) - Number(isMoreThan(b.value)));
 
 
 
