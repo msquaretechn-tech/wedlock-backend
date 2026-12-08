@@ -1,11 +1,11 @@
 import crypto from 'crypto';
 
 /**
- * Generate official ZEGOCLOUD Token04 for Zego Express Web & Zego ZIM (Signaling / Call Invitation)
- * 
- * @param {number} appId - Zego App ID (e.g. 1202014598)
+ * Generate official ZEGOCLOUD Token04 (AES-CBC) for Zego Express Web & ZegoUIKitPrebuilt
+ *
+ * @param {number} appId - Zego App ID
  * @param {string} serverSecret - Zego Server Secret from Zego Console (32 bytes)
- * @param {string} userId - Unique User ID string (e.g. Database userId)
+ * @param {string} userId - Unique User ID string
  * @param {number} [effectiveTimeInSeconds=3600] - Token validity in seconds (default 3600s)
  * @param {string} [payload=""] - Optional custom payload string (default empty string)
  * @returns {string} Zego Token04 string starting with "04"
@@ -19,10 +19,9 @@ export function generateZegoToken(appId, serverSecret, userId, effectiveTimeInSe
     const strUserId = String(userId);
     const ctime = Math.floor(Date.now() / 1000);
     const expire = ctime + effectiveTimeInSeconds;
-    
-    // Generate random int32 nonce
+
+    // Generate random signed-32-bit int nonce
     const nonceInt = Math.floor(Math.random() * 2147483647);
-    const strPayload = payload || '';
 
     const tokenInfo = {
         app_id: numericAppId,
@@ -30,34 +29,38 @@ export function generateZegoToken(appId, serverSecret, userId, effectiveTimeInSe
         nonce: nonceInt,
         ctime: ctime,
         expire: expire,
-        payload: strPayload
+        payload: payload || ''
     };
 
     const plainText = JSON.stringify(tokenInfo);
 
-    // Prepare 32-byte AES key
+    // Determine AES-CBC algorithm from secret length (Zego secrets are 32 bytes -> aes-256-cbc)
     let keyBuffer = Buffer.from(serverSecret, 'utf8');
-    if (keyBuffer.length !== 32) {
-        if (serverSecret.length === 32) {
-            keyBuffer = Buffer.from(serverSecret, 'utf8');
-        } else {
-            keyBuffer = crypto.createHash('sha256').update(serverSecret).digest();
-        }
+    if (![16, 24, 32].includes(keyBuffer.length)) {
+        keyBuffer = crypto.createHash('sha256').update(serverSecret).digest();
     }
+    const algorithm =
+        keyBuffer.length === 16 ? 'aes-128-cbc' :
+        keyBuffer.length === 24 ? 'aes-192-cbc' :
+        'aes-256-cbc';
 
-    // 12-byte random IV for AES-GCM
-    const iv = crypto.randomBytes(12);
-    const cipher = crypto.createCipheriv('aes-256-gcm', keyBuffer, iv);
-    
-    const encrypted = cipher.update(plainText, 'utf8');
-    const final = cipher.final();
-    const tag = cipher.getAuthTag();
+    // Official Zego Token04 uses a 16-byte random IV with AES-CBC (PKCS7 padding)
+    const ivChars = '0123456789abcdefghijklmnopqrstuvwxyz';
+    let ivStr = '';
+    for (let i = 0; i < 16; i++) {
+        ivStr += ivChars[crypto.randomInt(0, ivChars.length)];
+    }
+    const iv = Buffer.from(ivStr, 'utf8');
 
-    // Encrypted payload + auth tag
-    const encryptBuf = Buffer.concat([encrypted, final, tag]);
+    const cipher = crypto.createCipheriv(algorithm, keyBuffer, iv);
+    cipher.setAutoPadding(true);
+    const encryptBuf = Buffer.concat([
+        cipher.update(plainText, 'utf8'),
+        cipher.final()
+    ]);
 
     // Binary packing format for Zego Token04:
-    // 1. Expire timestamp (8 bytes, BigEndian uint64)
+    // 1. Expire timestamp (8 bytes, BigEndian int64)
     const b1 = Buffer.alloc(8);
     b1.writeBigInt64BE(BigInt(expire), 0);
 
@@ -69,10 +72,8 @@ export function generateZegoToken(appId, serverSecret, userId, effectiveTimeInSe
     const b3 = Buffer.alloc(2);
     b3.writeUInt16BE(encryptBuf.length, 0);
 
-    // Combine binary components: b1 + b2 + iv + b3 + encryptBuf
+    // Combine: b1 + b2 + iv + b3 + encryptBuf
     const binaryToken = Buffer.concat([b1, b2, iv, b3, encryptBuf]);
 
-    // Return version "04" + Base64 encoded binary string
     return '04' + binaryToken.toString('base64');
 }
-
