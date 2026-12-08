@@ -1,4 +1,8 @@
+import { Op } from "sequelize";
+import moment from "moment";
+import { v4 as uuidv4 } from "uuid";
 import plan from "../Models/plan.model.js";
+import { User, Recommendation, Subscription } from "../Models/association.js";
 import connectDB from "./db.js";
 
 const sequelize = connectDB();
@@ -135,4 +139,101 @@ export const ensureSubscriptionPlans = async () => {
   } catch (error) {
     console.error("Error ensuring subscription plans:", error.message);
   }
+};
+
+/**
+ * Grants an active Exclusive plan subscription to a user by email if they do not already have one.
+ * Safe and idempotent to run on startup or via CLI script.
+ */
+export const grantExclusivePlanToEmail = async (targetEmail) => {
+  const normalizedEmail = String(targetEmail || "").trim().toLowerCase();
+  if (!normalizedEmail) return { updated: false, reason: "Missing email" };
+
+  try {
+    const user = await User.findOne({
+      where: { email: { [Op.iLike]: normalizedEmail } },
+    });
+
+    if (!user) {
+      console.log(`[ExclusiveGrant] User not found for ${normalizedEmail}`);
+      return { updated: false, reason: "User not found" };
+    }
+
+    const exclusivePlan = await plan.findOne({
+      where: { planName: "Exclusive" },
+      order: [["durationInMonths", "DESC"]],
+    });
+
+    if (!exclusivePlan) {
+      console.warn("[ExclusiveGrant] No Exclusive plan found in plans table");
+      return { updated: false, reason: "Exclusive plan not found" };
+    }
+
+    const now = new Date();
+    const activeSub = await Subscription.findOne({
+      where: {
+        userId: user.userId,
+        status: "Active",
+        endDate: { [Op.gt]: now },
+      },
+      order: [["createdAt", "DESC"]],
+      include: [{ model: plan, as: "plans", attributes: ["planName"] }],
+    });
+
+    if (activeSub && activeSub.plans?.planName === "Exclusive") {
+      if (user.usertype !== "Exclusive" || user.planId !== activeSub.planId) {
+        await User.update(
+          { usertype: "Exclusive", planId: activeSub.planId },
+          { where: { userId: user.userId } }
+        );
+      }
+      await Recommendation.update(
+        { usertype: "Exclusive" },
+        { where: { userId: user.userId } }
+      );
+      console.log(`✅ [ExclusiveGrant] ${normalizedEmail} already has active Exclusive plan`);
+      return { updated: false, reason: "Already active", userId: user.userId, planId: activeSub.planId };
+    }
+
+    // Deactivate any previous non-Exclusive active subscriptions
+    await Subscription.update(
+      { status: "Inactive" },
+      { where: { userId: user.userId, status: "Active" } }
+    );
+
+    const durationMonths = Number(exclusivePlan.durationInMonths) || 12;
+    const endDate = moment(now).add(durationMonths, "months").toDate();
+    const orderId = `WDL${uuidv4().split("-")[0].toUpperCase()}`;
+
+    await Subscription.create({
+      orderId,
+      planId: exclusivePlan.planId,
+      userId: user.userId,
+      paymentSucessId: "ADMIN_GRANT_EXCLUSIVE",
+      deviceType: "Web",
+      startDate: now,
+      endDate,
+      status: "Active",
+      paymentStatus: "Completed",
+    });
+
+    await User.update(
+      { usertype: "Exclusive", planId: exclusivePlan.planId },
+      { where: { userId: user.userId } }
+    );
+    await Recommendation.update(
+      { usertype: "Exclusive" },
+      { where: { userId: user.userId } }
+    );
+
+    console.log(`✅ [ExclusiveGrant] Granted Exclusive plan (${exclusivePlan.planType || `${durationMonths}m`}) to ${normalizedEmail}`);
+    return { updated: true, userId: user.userId, planId: exclusivePlan.planId, orderId, endDate };
+  } catch (error) {
+    console.error(`[ExclusiveGrant] Error granting Exclusive plan to ${normalizedEmail}:`, error.message);
+    return { updated: false, reason: error.message };
+  }
+};
+
+export const ensureDemoAccountExclusivePlan = async () => {
+  await grantExclusivePlanToEmail("rssdemo@gmail.com");
 };

@@ -16,7 +16,7 @@ import Contact from './Models/contact.model.js';
 import SuspendedUser from './Models/Admin/suspended.user.js';
 
 
-import { ensureSubscriptionPlans } from './Utils/seedPlans.js';
+import { ensureSubscriptionPlans, ensureDemoAccountExclusivePlan } from './Utils/seedPlans.js';
 
 
 dotenv.config();
@@ -61,6 +61,9 @@ const startServer = async () => {
 
         // Automatically ensure 3-Month and 6-Month plans exist
         await ensureSubscriptionPlans();
+
+        // Ensure demo review account has an active Exclusive plan
+        await ensureDemoAccountExclusivePlan();
 
 
         // app.listen(PORT, () => {
