@@ -770,7 +770,8 @@ export const occupationDropdown = catchAsyncError(async (req, res, next) => {
             })
             .filter((item) => {
                 const val = String(item.value).toLowerCase().trim();
-                return !val.includes("frequently") && val !== "other" && val !== "others" && !val.includes("ias") && !val.includes("irs") && !val.includes("ies") && !val.includes("ifs");
+                // return !val.includes("frequently") && val !== "other" && val !== "others" && !val.includes("ias") && !val.includes("irs") && !val.includes("ies") && !val.includes("ifs");
+                return !val.includes("frequently") && !val.includes("ias") && !val.includes("irs") && !val.includes("ies") && !val.includes("ifs");
             });
 
         res.status(200).json({
