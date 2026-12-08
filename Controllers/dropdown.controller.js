@@ -765,6 +765,7 @@ export const occupationDropdown = catchAsyncError(async (req, res, next) => {
             .map((dropdown) => {
                 return {
                     id: dropdown.id,
+                    dropdownId: dropdown.dropdownId,
                     value: dropdown.dropdownValue,
                 };
             })
