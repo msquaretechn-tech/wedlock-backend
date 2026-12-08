@@ -1,6 +1,6 @@
 import express from "express";
 import { isAuthenticated } from '../Middlewares/auth.js';
-import { myDetails, updatePersonalDetails, updateFamilyDetails, updatePersonalBackground, updateReligiousBackground, updateLocationDetails, updateEducationAndFinancialDetails, MatchedProfiles, UserDetails, filterFieldCount, updateInterstAndHobbies, UpdatephotoUpload, adminProfileImage, matrimonialProfiles, getuserImage, allProfiles, getProfilePercentage, discoverProfiles, getFilteredProfile, removeSensitiveInformation, getContactNumberByUserId, updateContactNumberByUserId } from '../Controllers/profile.controller.js'
+import { myDetails, updatePersonalDetails, updateGender, updateFamilyDetails, updatePersonalBackground, updateReligiousBackground, updateLocationDetails, updateEducationAndFinancialDetails, MatchedProfiles, UserDetails, filterFieldCount, updateInterstAndHobbies, UpdatephotoUpload, adminProfileImage, matrimonialProfiles, getuserImage, allProfiles, getProfilePercentage, discoverProfiles, getFilteredProfile, removeSensitiveInformation, getContactNumberByUserId, updateContactNumberByUserId } from '../Controllers/profile.controller.js'
 import { upload } from "../Middlewares/multer.js";
 
 
@@ -13,6 +13,7 @@ profileRouter.get('/mydetails', isAuthenticated, myDetails);
 profileRouter.get('/get-profile-img', isAuthenticated, adminProfileImage);
 profileRouter.get('/get-matrimonial-profiles', isAuthenticated, matrimonialProfiles);
 profileRouter.put('/updatePersonalDetails', isAuthenticated, updatePersonalDetails);
+profileRouter.put('/updateGender', isAuthenticated, updateGender);
 profileRouter.put('/updateFamilyDetails', isAuthenticated, updateFamilyDetails);
 profileRouter.put('/updatePersonalBackground', isAuthenticated, updatePersonalBackground);
 profileRouter.put('/updateReligiousBackground', isAuthenticated, updateReligiousBackground);

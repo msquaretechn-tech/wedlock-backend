@@ -43,7 +43,7 @@ export const myDetails = catchAsyncError(async (req, res, next) => {
     const basic_lifestyle = await Answer.findOne({ where: { userId, questionId: 12 } });
     const toggleSection = await ToggleSection.findAll({ where: { userId } });
 
-    const gender = await Answer.findOne({ where: { userId } });
+    const gender = await Answer.findOne({ where: { userId, questionId: 1 } });
     const age = await Answer.findOne({ where: { userId, questionId: 7 } });
     const postedby = await Answer.findOne({ where: { userId, questionId: 6 } });
 
@@ -192,6 +192,30 @@ export const updatePersonalDetails = catchAsyncError(async (req, res, next) => {
   });
 });
 
+
+export const updateGender = catchAsyncError(async (req, res, next) => {
+  const userId = req.user.userId;
+  const raw = String(req.body?.gender || "").trim().toLowerCase();
+
+  const gender = { man: "Man", male: "Man", woman: "Woman", female: "Woman" }[raw];
+  if (!gender) {
+    return next(new errorhandler("Gender must be 'Man' or 'Woman'!", 400));
+  }
+
+  const genderAnswer = await Answer.findOne({ where: { userId, questionId: 1 } });
+  if (!genderAnswer) {
+    return next(new errorhandler("Gender answer not found!", 404));
+  }
+
+  await genderAnswer.update({ answer: gender });
+  await recommendation.update({ gender }, { where: { userId } });
+
+  res.status(200).json({
+    success: true,
+    message: "Gender updated successfully",
+    gender,
+  });
+});
 
 export const updateFamilyDetails = catchAsyncError(async (req, res, next) => {
   const userId = req.user.userId;
