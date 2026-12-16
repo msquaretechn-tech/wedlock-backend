@@ -8,6 +8,7 @@ import userRouter from './routes/user.routes.js';
 import questionRouter from "./routes/question.routes.js"
 import formRouter from "./routes/forms.routes.js"
 import profileRouter from './routes/profile.routes.js';
+import preferencesRouter from './routes/preferences.routes.js';
 import happyStoryRouter from './routes/happyStory.routes.js';
 import favProfileRouter from './routes/favProfile.routes.js';
 import connectionRouter from './routes/connection.routes.js';
@@ -62,7 +63,7 @@ app.use(cors({
 
   ],
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 
@@ -76,6 +77,7 @@ app.use("/api/v1/user", userRouter);
 app.use("/api/v1/question", questionRouter);
 app.use("/api/v1/form", formRouter);
 app.use("/api/v1/profile", profileRouter);
+app.use("/api/v1/preferences", preferencesRouter);
 app.use("/api/v1/profile/favorite", favProfileRouter);
 app.use("/api/v1/connection", connectionRouter);
 app.use("/api/v1/happyStories", happyStoryRouter);
