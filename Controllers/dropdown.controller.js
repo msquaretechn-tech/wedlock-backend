@@ -4,6 +4,7 @@ import dropdown from "../Models/dropdown.model.js";
 import dropDownType from "../Models/dropdowntype.model.js";
 import errorhandler from "../Utils/errorhandler.js";
 import { catchAsyncError } from "../Middlewares/catchAsyncError.js";
+import { isShortFormQualification } from "../Utils/helper.js";
 
 
 //single create dropdownType
@@ -714,7 +715,7 @@ export const qualificationDropdown = catchAsyncError(async (req, res, next) => {
         const excludedQualifications = ["b.l.", "b.l", "m.l.", "m.l", "ias", "ies", "ifs", "irs", "ips"];
         const filteredDropdownData = dropdownData.filter((item) => {
             const val = (item.dropdownValue || "").trim().toLowerCase();
-            return !excludedQualifications.includes(val);
+            return !excludedQualifications.includes(val) && !isShortFormQualification(item.dropdownValue);
         });
 
         const data = filteredDropdownData.map((item) => {
