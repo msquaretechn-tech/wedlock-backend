@@ -5,14 +5,12 @@ import { catchAsyncError } from "../Middlewares/catchAsyncError.js";
 import {
   PREFERENCE_FIELDS,
   PREFERENCE_QUESTION_IDS,
-  genderForDisplay,
   validatePreferences,
 } from "../Utils/preferences.js";
 
 const toPreferences = (rec) => {
   const preferences = {};
   for (const field of PREFERENCE_FIELDS) preferences[field] = rec?.[field] ?? null;
-  preferences.gender = genderForDisplay(preferences.gender);
   return preferences;
 };
 
