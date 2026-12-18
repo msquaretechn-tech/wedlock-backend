@@ -765,6 +765,59 @@ export const resetPasswordForMobile = catchAsyncError(async (req, res, next) => 
 
 })
 
+// Logged-in user changes password by providing the current one (no email OTP)
+export const changePassword = catchAsyncError(async (req, res, next) => {
+    try {
+        const { oldPassword, newPassword } = req.body || {};
+
+        if (!oldPassword || !newPassword) {
+            return next(new errorhandler("Old password and new password are required!", 400));
+        }
+        if (typeof oldPassword !== "string" || typeof newPassword !== "string") {
+            return next(new errorhandler("Invalid password format!", 400));
+        }
+
+        const user = await User.findOne({ where: { userId: req.user.userId } });
+        if (!user) {
+            return next(new errorhandler("User not found!", 404));
+        }
+
+        // Demo/review accounts use fixed credentials; do not let them be changed
+        if (isDemoAccount(user.email)) {
+            return next(new errorhandler("Password cannot be changed for this account.", 403));
+        }
+
+        const isOldPasswordValid = await user.validPassword(oldPassword);
+        if (!isOldPasswordValid) {
+            return next(new errorhandler("Old password is incorrect!", 400));
+        }
+
+        const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
+        if (!passwordRegex.test(newPassword)) {
+            return next(
+                new errorhandler(
+                    "Password must be at least 8 characters long and include uppercase, lowercase, number, and special character.",
+                    400
+                )
+            );
+        }
+
+        if (oldPassword === newPassword) {
+            return next(new errorhandler("New password must be different from the old password!", 400));
+        }
+
+        // Keep Firebase Auth (chat/calls) in sync with the DB password
+        await syncFirebaseUserPassword(user, newPassword);
+
+        user.password = newPassword; // hashed by the beforeUpdate hook
+        await user.save();
+
+        return res.status(200).json({ success: true, message: "Password changed successfully!" });
+    } catch (error) {
+        return next(new errorhandler(error.message, 500));
+    }
+});
+
 export const createOrUpdateFCMToken = catchAsyncError(async (req, res, next) => {
     try {
         const userId = req.user.userId;

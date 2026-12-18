@@ -1,7 +1,7 @@
 import express from "express";
 const userRouter = express.Router();
 
-import { registrationUser,activateUser,setPassword,checkUserSuspensionStatus,loginUser,logoutUser,forgotPassword,verifyOtp,resetPassword,activateUserForMobile ,setPasswordForMobile,verifyOtpForMobile,resetPasswordForMobile,createOrUpdateFCMToken,dummyRegister,dummyactivateUserForMobile,dummyPasswordForMobile,deleteUser, updateAccessToken,adminLogin,AllUsers,AllCustomers, verifyMobileOtpAndLogin } from "../Controllers/user.controller.js";
+import { registrationUser,activateUser,setPassword,checkUserSuspensionStatus,loginUser,logoutUser,forgotPassword,verifyOtp,resetPassword,activateUserForMobile ,setPasswordForMobile,verifyOtpForMobile,resetPasswordForMobile,createOrUpdateFCMToken,changePassword,dummyRegister,dummyactivateUserForMobile,dummyPasswordForMobile,deleteUser, updateAccessToken,adminLogin,AllUsers,AllCustomers, verifyMobileOtpAndLogin } from "../Controllers/user.controller.js";
 import { isAuthenticated } from "../Middlewares/auth.js";
 
 
@@ -24,6 +24,7 @@ userRouter.post("/verify-otp", verifyOtp);
 userRouter.post("/verify-otp-for-mobile", verifyOtpForMobile);
 userRouter.post("/reset-password", resetPassword);
 userRouter.post("/reset-password-for-mobile", resetPasswordForMobile);
+userRouter.post("/change-password", isAuthenticated, changePassword);
 userRouter.post("/updateFcmToken", isAuthenticated,createOrUpdateFCMToken);
 userRouter.post("/dummy-register",dummyRegister);
 userRouter.post("/dummy-activate-user",dummyactivateUserForMobile);
