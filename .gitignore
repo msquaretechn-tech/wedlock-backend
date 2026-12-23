@@ -5,3 +5,4 @@ wedlock-frontend/
 .env
 .env*.local
 config/serviceAccountKey.json
+*.postman_collection.json

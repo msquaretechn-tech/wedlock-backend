@@ -1,7 +1,7 @@
 import dotenv from 'dotenv';
 import { app } from './app.js';
 import connectDB from './Utils/db.js';
-import { User, Answer, personalDetails, otherDetails, locationDetails, imageUpload, qualificationDetails, FavProfile, happyStories, Connection, dropDownType, dropdown, ToggleSection, Plan, UserConsentLog } from './Models/association.js';
+import { User, Answer, personalDetails, otherDetails, locationDetails, imageUpload, qualificationDetails, FavProfile, happyStories, Connection, dropDownType, dropdown, ToggleSection, Plan, UserConsentLog, Blog } from './Models/association.js';
 import Recommendation from './Models/recommendation.model.js';
 import subscription from './Models/subscription.model.js';
 import call from './Models/call.model.js';
@@ -57,6 +57,7 @@ const startServer = async () => {
         await AdminApiLog.sync({ force: false });
         await Contact.sync({ force: false });
         await UserConsentLog.sync({ force: false });
+        await Blog.sync({ alter: true });
         console.log('Tables synchronized');
 
         // Automatically ensure 3-Month and 6-Month plans exist

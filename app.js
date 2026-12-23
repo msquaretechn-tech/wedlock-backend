@@ -34,6 +34,7 @@ import contactRouter from './routes/contact.routes.js';
 import planRouter from './routes/Admin/plan.routes.js';
 import AdminSuspendUser from './routes/Admin/suspendedUser.routes.js';
 import consentRouter from './routes/consent.routes.js';
+import blogRouter from './routes/blog.routes.js';
 dotenv.config();
 
 app.use("/api/v1/consent", consentRouter);
@@ -100,6 +101,7 @@ app.use('/api/v1/admin-userDetails',adminUserDetailsRouter)
 app.use('/api/v1/admin-userControl',adminControlOverUserRouter)
 app.use('/api/v1/admin-notification',fcmNotificationRouter)
 app.use('/api/v1/admin-suspendControl',AdminSuspendUser)
+app.use('/api/v1/blogs', blogRouter);
 
 app.get("/test", async (req, res, next) => {
   res.status(200).json({
